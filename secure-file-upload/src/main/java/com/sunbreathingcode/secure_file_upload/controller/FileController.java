@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.nio.charset.StandardCharsets;
+import java.security.Principal;
 import java.util.UUID;
 
 @RestController
@@ -22,14 +23,14 @@ public class FileController {
     private final FileService fileService;
 
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public ResponseEntity<FileUploadResponse> upload(@RequestParam("file") MultipartFile file) {
-        FileUploadResponse response = fileService.upload(file);
+    public ResponseEntity<FileUploadResponse> upload(@RequestParam("file") MultipartFile file, Principal principal) {
+        FileUploadResponse response = fileService.upload(file, principal.getName());
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<Resource> download(@PathVariable UUID id) {
-        DownloadedFile file = fileService.download(id);
+    public ResponseEntity<Resource> download(@PathVariable UUID id, Principal principal) {
+        DownloadedFile file = fileService.download(id, principal.getName());
         FileMetadata meta = file.metadata();
 
         MediaType mediaType = meta.getContentType() != null ? MediaType.parseMediaType(meta.getContentType()) : MediaType.APPLICATION_OCTET_STREAM;

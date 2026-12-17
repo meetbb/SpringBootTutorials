@@ -23,13 +23,13 @@ public class FileService {
     private final FileMetadataRepository metadataRepository;
     private final FileValidator validator;
 
-    public FileUploadResponse upload(MultipartFile file) {
+    public FileUploadResponse upload(MultipartFile file, String owner) {
         String contentType = validator.validate(file);
         String filename = validator.sanitizeFileName(file.getOriginalFilename());
         try (InputStream in = file.getInputStream()) {
             String key = storageService.store(in);
             try {
-                FileMetadata meta = new FileMetadata(filename, key, contentType, file.getSize());
+                FileMetadata meta = new FileMetadata(filename, key, contentType, file.getSize(), owner);
                 FileMetadata saved = metadataRepository.save(meta);
                 return new FileUploadResponse(saved.getId(), saved.getOriginalFileName(), saved.getSize(), saved.getStatus());
             } catch (RuntimeException e) {
@@ -41,9 +41,9 @@ public class FileService {
         }
     }
 
-    public DownloadedFile download(UUID id) {
+    public DownloadedFile download(UUID id, String owner) {
         FileMetadata meta = metadataRepository
-                .findById(id)
+                .findByIdAndOwner(id, owner)
                 .orElseThrow(() -> new ResourceNotFoundException("File not found: " + id));
         InputStream content = storageService.load(meta.getStorageKey());
         return new DownloadedFile(meta, content);

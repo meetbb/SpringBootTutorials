@@ -31,16 +31,20 @@ public class FileMetadata {
     @Column(nullable = false, updatable = false)
     private Instant createdAt;
 
+    @Column(nullable = false, updatable = false)
+    private String owner;
+
     protected FileMetadata() {
     }
 
-    public FileMetadata(String originalFileName, String storageKey, String contentType, long size) {
+    public FileMetadata(String originalFileName, String storageKey, String contentType, long size, String owner) {
         this.originalFileName = originalFileName;
         this.storageKey = storageKey;
         this.contentType = contentType;
         this.size = size;
         this.status = FileStatus.PENDING;
         this.createdAt = Instant.now();
+        this.owner = owner;
     }
 
     public UUID getId() {
@@ -97,5 +101,13 @@ public class FileMetadata {
 
     public void setCreatedAt(Instant createdAt) {
         this.createdAt = createdAt;
+    }
+
+    public String getOwner() {
+        return owner;
+    }
+
+    public void setOwner(String owner) {
+        this.owner = owner;
     }
 }
