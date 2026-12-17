@@ -1,6 +1,8 @@
 package com.sunbreathingcode.secure_file_upload.service;
 
 import com.sunbreathingcode.secure_file_upload.controller.dto.FileUploadResponse;
+import com.sunbreathingcode.secure_file_upload.model.FileMetadata;
+import com.sunbreathingcode.secure_file_upload.repository.FileMetadataRepository;
 import com.sunbreathingcode.secure_file_upload.storage.StorageService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -15,6 +17,7 @@ import java.io.UncheckedIOException;
 public class FileService {
 
     private final StorageService storageService;
+    private final FileMetadataRepository metadataRepository;
 
     public FileUploadResponse upload(MultipartFile file) {
         if (file.isEmpty()) {
@@ -22,7 +25,14 @@ public class FileService {
         }
         try (InputStream in = file.getInputStream()) {
             String key = storageService.store(in);
-            return new FileUploadResponse(key, file.getOriginalFilename(), file.getSize());
+            try {
+                FileMetadata meta = new FileMetadata(file.getOriginalFilename(), key, file.getContentType(), file.getSize());
+                FileMetadata saved = metadataRepository.save(meta);
+                return new FileUploadResponse(saved.getId(), saved.getOriginalFileName(), saved.getSize(), saved.getStatus());
+            } catch (RuntimeException e) {
+                storageService.delete(key);
+                throw e;
+            }
         } catch (IOException e) {
             throw new UncheckedIOException("Could not read uploaded file", e);
         }
