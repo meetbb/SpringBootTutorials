@@ -21,15 +21,15 @@ public class FileService {
 
     private final StorageService storageService;
     private final FileMetadataRepository metadataRepository;
+    private final FileValidator validator;
 
     public FileUploadResponse upload(MultipartFile file) {
-        if (file.isEmpty()) {
-            throw new IllegalArgumentException("File must not be empty");
-        }
+        String contentType = validator.validate(file);
+        String filename = validator.sanitizeFileName(file.getOriginalFilename());
         try (InputStream in = file.getInputStream()) {
             String key = storageService.store(in);
             try {
-                FileMetadata meta = new FileMetadata(file.getOriginalFilename(), key, file.getContentType(), file.getSize());
+                FileMetadata meta = new FileMetadata(filename, key, contentType, file.getSize());
                 FileMetadata saved = metadataRepository.save(meta);
                 return new FileUploadResponse(saved.getId(), saved.getOriginalFileName(), saved.getSize(), saved.getStatus());
             } catch (RuntimeException e) {
