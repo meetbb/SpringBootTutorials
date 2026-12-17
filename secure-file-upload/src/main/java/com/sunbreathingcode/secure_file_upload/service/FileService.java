@@ -1,6 +1,8 @@
 package com.sunbreathingcode.secure_file_upload.service;
 
+import com.sunbreathingcode.secure_file_upload.controller.dto.DownloadedFile;
 import com.sunbreathingcode.secure_file_upload.controller.dto.FileUploadResponse;
+import com.sunbreathingcode.secure_file_upload.exception.ResourceNotFoundException;
 import com.sunbreathingcode.secure_file_upload.model.FileMetadata;
 import com.sunbreathingcode.secure_file_upload.repository.FileMetadataRepository;
 import com.sunbreathingcode.secure_file_upload.storage.StorageService;
@@ -11,6 +13,7 @@ import org.springframework.web.multipart.MultipartFile;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -36,5 +39,13 @@ public class FileService {
         } catch (IOException e) {
             throw new UncheckedIOException("Could not read uploaded file", e);
         }
+    }
+
+    public DownloadedFile download(UUID id) {
+        FileMetadata meta = metadataRepository
+                .findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("File not found: " + id));
+        InputStream content = storageService.load(meta.getStorageKey());
+        return new DownloadedFile(meta, content);
     }
 }
