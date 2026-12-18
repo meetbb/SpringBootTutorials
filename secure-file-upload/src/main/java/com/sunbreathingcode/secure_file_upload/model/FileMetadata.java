@@ -6,7 +6,7 @@ import java.time.Instant;
 import java.util.UUID;
 
 @Entity
-@Table(name = "file_metadata")
+@Table(name = "file_metadata", uniqueConstraints = @UniqueConstraint(columnNames = {"owner", "checksum"}))
 public class FileMetadata {
 
     @Id
@@ -34,10 +34,13 @@ public class FileMetadata {
     @Column(nullable = false, updatable = false)
     private String owner;
 
+    @Column(nullable = false, updatable = false, length = 64)
+    private String checksum;
+
     protected FileMetadata() {
     }
 
-    public FileMetadata(String originalFileName, String storageKey, String contentType, long size, String owner) {
+    public FileMetadata(String originalFileName, String storageKey, String contentType, long size, String owner, String checksum) {
         this.originalFileName = originalFileName;
         this.storageKey = storageKey;
         this.contentType = contentType;
@@ -45,6 +48,7 @@ public class FileMetadata {
         this.status = FileStatus.PENDING;
         this.createdAt = Instant.now();
         this.owner = owner;
+        this.checksum = checksum;
     }
 
     public UUID getId() {
@@ -109,5 +113,13 @@ public class FileMetadata {
 
     public void setOwner(String owner) {
         this.owner = owner;
+    }
+
+    public String getChecksum() {
+        return checksum;
+    }
+
+    public void setChecksum(String checksum) {
+        this.checksum = checksum;
     }
 }

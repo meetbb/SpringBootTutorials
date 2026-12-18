@@ -25,7 +25,8 @@ public class FileController {
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<FileUploadResponse> upload(@RequestParam("file") MultipartFile file, Principal principal) {
         FileUploadResponse response = fileService.upload(file, principal.getName());
-        return ResponseEntity.status(HttpStatus.CREATED).body(response);
+        HttpStatus status = response.duplicate() ? HttpStatus.OK : HttpStatus.CREATED;
+        return ResponseEntity.status(status).body(response);
     }
 
     @GetMapping("/{id}")

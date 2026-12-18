@@ -9,4 +9,6 @@ import java.util.UUID;
 public interface FileMetadataRepository extends JpaRepository<FileMetadata, UUID> {
 
     Optional<FileMetadata> findByIdAndOwner(UUID uuid, String owner);
+
+    Optional<FileMetadata> findByOwnerAndChecksum(String owner, String checksum);
 }
