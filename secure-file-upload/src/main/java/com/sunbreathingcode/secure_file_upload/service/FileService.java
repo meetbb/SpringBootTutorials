@@ -12,7 +12,6 @@ import com.sunbreathingcode.secure_file_upload.repository.FileMetadataRepository
 import com.sunbreathingcode.secure_file_upload.storage.StorageService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
@@ -35,7 +34,7 @@ public class FileService {
     private final StorageService storageService;
     private final FileMetadataRepository metadataRepository;
     private final FileValidator validator;
-    private final ApplicationEventPublisher eventPublisher;
+    private final FileUploadedProducer uploadedProducer;
 
     private static MessageDigest newSha256() {
         try {
@@ -93,7 +92,7 @@ public class FileService {
 
     private void publishScanRequest(UUID fileId) {
         try {
-            eventPublisher.publishEvent(new FileUploadEvent(fileId));
+            uploadedProducer.send(fileId);
         } catch (RuntimeException e) {
             log.warn("Could not enqueue scan for {}; sweeper will retry", fileId, e);
         }
