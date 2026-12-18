@@ -122,4 +122,12 @@ public class FileMetadata {
     public void setChecksum(String checksum) {
         this.checksum = checksum;
     }
+
+    public void markAvailable() {
+        this.status = FileStatus.AVAILABLE;
+    }
+
+    public void markRejected() {
+        this.status = FileStatus.REJECTED;
+    }
 }

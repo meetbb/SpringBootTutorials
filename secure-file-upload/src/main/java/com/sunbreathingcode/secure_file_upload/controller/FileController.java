@@ -1,6 +1,7 @@
 package com.sunbreathingcode.secure_file_upload.controller;
 
 import com.sunbreathingcode.secure_file_upload.controller.dto.DownloadedFile;
+import com.sunbreathingcode.secure_file_upload.controller.dto.FileStatusResponse;
 import com.sunbreathingcode.secure_file_upload.controller.dto.FileUploadResponse;
 import com.sunbreathingcode.secure_file_upload.model.FileMetadata;
 import com.sunbreathingcode.secure_file_upload.service.FileService;
@@ -47,5 +48,10 @@ public class FileController {
                         .toString())
                 .header("X-Content-Type-Options", "nosniff")
                 .body(new InputStreamResource(file.content()));
+    }
+
+    @GetMapping("/{id}/status")
+    public FileStatusResponse status(@PathVariable UUID id, Principal principal) {
+        return fileService.getStatus(id, principal.getName());
     }
 }

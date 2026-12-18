@@ -1,12 +1,18 @@
 package com.sunbreathingcode.secure_file_upload.service;
 
 import com.sunbreathingcode.secure_file_upload.controller.dto.DownloadedFile;
+import com.sunbreathingcode.secure_file_upload.controller.dto.FileStatusResponse;
 import com.sunbreathingcode.secure_file_upload.controller.dto.FileUploadResponse;
+import com.sunbreathingcode.secure_file_upload.event.FileUploadEvent;
+import com.sunbreathingcode.secure_file_upload.exception.FileNotAvailableException;
 import com.sunbreathingcode.secure_file_upload.exception.ResourceNotFoundException;
 import com.sunbreathingcode.secure_file_upload.model.FileMetadata;
+import com.sunbreathingcode.secure_file_upload.model.FileStatus;
 import com.sunbreathingcode.secure_file_upload.repository.FileMetadataRepository;
 import com.sunbreathingcode.secure_file_upload.storage.StorageService;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
@@ -21,6 +27,7 @@ import java.util.HexFormat;
 import java.util.Optional;
 import java.util.UUID;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class FileService {
@@ -28,6 +35,7 @@ public class FileService {
     private final StorageService storageService;
     private final FileMetadataRepository metadataRepository;
     private final FileValidator validator;
+    private final ApplicationEventPublisher eventPublisher;
 
     private static MessageDigest newSha256() {
         try {
@@ -60,6 +68,7 @@ public class FileService {
             }
 
             FileMetadata saved = metadataRepository.save(new FileMetadata(filename, key, contentType, file.getSize(), owner, checksum));
+            publishScanRequest(saved.getId());
             return toResponse(saved, false);
         } catch (DataIntegrityViolationException e) {
             storageService.delete(key);
@@ -75,7 +84,25 @@ public class FileService {
         FileMetadata meta = metadataRepository
                 .findByIdAndOwner(id, owner)
                 .orElseThrow(() -> new ResourceNotFoundException("File not found: " + id));
+        if (meta.getStatus() != FileStatus.AVAILABLE) {
+            throw new FileNotAvailableException("File is not available (status: " + meta.getStatus() + ")");
+        }
         InputStream content = storageService.load(meta.getStorageKey());
         return new DownloadedFile(meta, content);
+    }
+
+    private void publishScanRequest(UUID fileId) {
+        try {
+            eventPublisher.publishEvent(new FileUploadEvent(fileId));
+        } catch (RuntimeException e) {
+            log.warn("Could not enqueue scan for {}; sweeper will retry", fileId, e);
+        }
+    }
+
+    public FileStatusResponse getStatus(UUID id, String owner) {
+        FileMetadata meta = metadataRepository
+                .findByIdAndOwner(id, owner)
+                .orElseThrow(() -> new ResourceNotFoundException("File not found: " + id));
+        return new FileStatusResponse(meta.getId(), meta.getStatus());
     }
 }
