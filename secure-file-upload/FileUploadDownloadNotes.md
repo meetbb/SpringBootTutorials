@@ -191,6 +191,7 @@ Dependencies for now: only Spring Web and Lombok.
 
   Next, a private helper that turns a key into a safe path:
 
+```java
   private Path resolveSafely(String key) {
       Path target = rootDir.resolve(key).normalize();
       if (!target.startsWith(rootDir)) {
@@ -198,6 +199,7 @@ Dependencies for now: only Spring Web and Lombok.
       }
       return target;
   }
+```
 
   Even though we generate the keys, this guards against bugs elsewhere in the
   code. Nothing outside the root folder can be reached, whatever string reaches
@@ -205,6 +207,7 @@ Dependencies for now: only Spring Web and Lombok.
 
   Now the three interface methods:
 
+```java
   @Override
   public String store(InputStream content) {
       String key = UUID.randomUUID().toString();
@@ -233,7 +236,7 @@ Dependencies for now: only Spring Web and Lombok.
           throw new UncheckedIOException("Failed to delete file " + key, e);
       }
   }
-
+```
   - Files.copy(InputStream, Path) reads and writes in chunks, so memory use
     stays flat even for a 2 GB file. It also fails if the file already exists,
     so a UUID collision can't silently overwrite someone's file.
@@ -289,8 +292,10 @@ Dependencies for now: only Spring Web and Lombok.
 
   Add to application.properties:
 
+```properties
   spring.servlet.multipart.max-file-size=100MB
   spring.servlet.multipart.max-request-size=100MB
+```
 
   The defaults are 1 MB, so uploads would fail with a 413-type error until this
   is set. These limits protect the server from someone sending a huge request.
@@ -301,8 +306,10 @@ Dependencies for now: only Spring Web and Lombok.
   Create controller/dto/FileUploadResponse.java, or put it in model if you
   prefer:
 
+```java
   public record FileUploadResponse(String storageKey, String originalFilename,
   long size) {}
+```
 
   A record is a short way to write an immutable class. We use a DTO so the API
   response is separate from our internals. In Checkpoint 4 it will change to
@@ -312,6 +319,7 @@ Dependencies for now: only Spring Web and Lombok.
 
   Create service/FileService.java:
 
+```java
   @Service
   public class FileService {
 
@@ -334,6 +342,7 @@ Dependencies for now: only Spring Web and Lombok.
           }
       }
   }
+```
 
   - The try-with-resources closes the stream even if something fails, so there
     are no leaked file handles.
@@ -346,6 +355,7 @@ Dependencies for now: only Spring Web and Lombok.
 
   Create controller/FileController.java:
 
+```java
   @RestController
   @RequestMapping("/api/files")
   public class FileController {
@@ -363,7 +373,7 @@ Dependencies for now: only Spring Web and Lombok.
           return ResponseEntity.status(HttpStatus.CREATED).body(response);
       }
   }
-
+```
   - @RequestParam("file") means the form field must be named file.
   - We return 201 Created, not 200, because the request creates a resource.
     That's the correct REST status.
