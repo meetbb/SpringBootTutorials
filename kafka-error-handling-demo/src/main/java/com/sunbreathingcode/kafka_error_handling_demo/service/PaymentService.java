@@ -31,6 +31,10 @@ public class PaymentService {
         if ("TRANSIENT".equals(event.scenario()) && attempt <= TRANSIENT_FAILURES) {
             throw new PaymentGatewayTimeoutException("Gateway timed out for " + event.orderId());
         }
+
+        if ("TRANSIENT_FOREVER".equals(event.scenario())) {
+            throw new PaymentGatewayTimeoutException("Gateway is down for " + event.orderId());
+        }
         log.info("Charged order {} ", event.orderId());
     }
 }
