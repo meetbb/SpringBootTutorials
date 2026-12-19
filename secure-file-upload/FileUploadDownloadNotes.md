@@ -136,7 +136,7 @@ Dependencies for now: only Spring Web and Lombok.
   ### Step 1: The interface
 
   Create storage/StorageService.java:
-
+```java
   public interface StorageService {
 
       // Saves the bytes and returns the generated storage key
@@ -147,7 +147,7 @@ Dependencies for now: only Spring Web and Lombok.
 
       void delete(String key);
   }
-
+```
   For now store generates the key itself, so callers can't choose where files
   go. Later we may add exists(key) if we need it.
 
@@ -166,7 +166,7 @@ Dependencies for now: only Spring Web and Lombok.
   ### Step 3: The local implementation
 
   Create storage/LocalStorageService.java, starting with the skeleton:
-
+```java
   @Service
   public class LocalStorageService implements StorageService {
 
@@ -183,7 +183,7 @@ Dependencies for now: only Spring Web and Lombok.
           }
       }
   }
-
+```
   This is a hand-written constructor, as you prefer.
   toAbsolutePath().normalize() collapses .. segments so that our safety check in
   the next step works correctly. Failing at startup if the folder can't be
