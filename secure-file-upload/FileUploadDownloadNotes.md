@@ -78,7 +78,7 @@ Dependencies for now: only Spring Web and Lombok.
   ### Step 3: A ping endpoint
 
   In controller, create HealthController:
-
+```java
   @RestController
   @RequestMapping("/api")
   public class HealthController {
@@ -88,7 +88,7 @@ Dependencies for now: only Spring Web and Lombok.
           return "pong";
       }
   }
-
+```
   - @RestController marks the class as an HTTP handler whose return values go
     straight into the response body.
   - @RequestMapping("/api") prefixes every route in the class.
