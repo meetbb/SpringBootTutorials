@@ -1,0 +1,25 @@
+package com.sunbreathingcode.soft_delete.repository;
+
+import com.sunbreathingcode.soft_delete.model.Task;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+import java.time.Instant;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+public interface TaskRepository extends JpaRepository<Task, UUID> {
+
+    List<Task> findAllByProjectIdOrderByCreatedAtAsc(UUID projectId);
+
+    Optional<Task> findByIdAndProjectId(UUID id, UUID projectId);
+
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query(value = "UPDATE task SET deleted_at = :at, deleted_by = :by " +
+            "WHERE project_id = :projectId AND deleted_at IS NULL",
+            nativeQuery = true)
+    int softDeleteByProject(@Param("projectId") UUID projectId, @Param("at") Instant at, @Param("by") String by);
+}
