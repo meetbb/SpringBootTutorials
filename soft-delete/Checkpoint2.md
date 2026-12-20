@@ -291,5 +291,3 @@ If the app fails to start with a "schema-validation" message, a field in `Projec
 - **Why a timestamp and not a boolean `deleted` flag?** A timestamp tells you *when* it was deleted, which the retention job needs, and which restore needs to match a cascade (Checkpoints 5 and 7). A boolean can't answer that, and a boolean plus a timestamp can disagree with each other.
 - **Why a base class?** The delete behaviour is written once. Every new entity extends it and gets the same columns and, from Checkpoint 3, the same behaviour.
 - **Why not check "name exists" in Java?** Two simultaneous requests can both pass the check. The database index can't be raced, so we insert and translate the error.
-
-Tell me when the table above passes, or paste any error. Then we'll start Checkpoint 3, the actual soft delete.
