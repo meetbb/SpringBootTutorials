@@ -22,4 +22,14 @@ public interface TaskRepository extends JpaRepository<Task, UUID> {
             "WHERE project_id = :projectId AND deleted_at IS NULL",
             nativeQuery = true)
     int softDeleteByProject(@Param("projectId") UUID projectId, @Param("at") Instant at, @Param("by") String by);
+
+    // Restores only the tasks that were deleted together with the project:
+    // their deleted_at equals the project's deleted_at.
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query(value = "UPDATE task SET deleted_at = NULL, deleted_by = NULL " +
+            "WHERE project_id = :projectId " +
+            "AND deleted_at = (SELECT p.deleted_at FROM project p " +
+            "                  WHERE p.id = :projectId AND p.deleted_at IS NOT NULL)",
+            nativeQuery = true)
+    int restoreByProject(@Param("projectId") UUID projectId);
 }

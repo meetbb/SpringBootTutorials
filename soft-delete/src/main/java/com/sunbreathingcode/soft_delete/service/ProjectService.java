@@ -1,6 +1,7 @@
 package com.sunbreathingcode.soft_delete.service;
 
 import com.sunbreathingcode.soft_delete.controller.dto.ProjectResponse;
+import com.sunbreathingcode.soft_delete.controller.dto.TrashedProjectResponse;
 import com.sunbreathingcode.soft_delete.exception.ResourceNotFoundException;
 import com.sunbreathingcode.soft_delete.model.Project;
 import com.sunbreathingcode.soft_delete.repository.ProjectRepository;
@@ -58,6 +59,23 @@ public class ProjectService {
         Project project = findOrThrow(id);
         project.softDelete(by, now);
         taskRepository.softDeleteByProject(id, now, by);
+    }
+
+    @Transactional(readOnly = true)
+    public List<TrashedProjectResponse> listTrash() {
+        return projectRepository.findAllDeleted().stream()
+                .map(p -> new TrashedProjectResponse(p.getId(), p.getName(), p.getDeletedAt(), p.getDeletedBy()))
+                .toList();
+    }
+
+    @Transactional
+    public ProjectResponse restore(UUID id) {
+        taskRepository.restoreByProject(id);                                // 1. tasks first: needs the project's deleted_at
+        int restored = projectRepository.restoreById(id, clock.instant());  // 2. then the project
+        if (restored == 0) {
+            throw new ResourceNotFoundException("Project not found in trash: " + id);
+        }
+        return toResponse(findOrThrow(id));                                 // visible again, so the normal lookup works
     }
 
     private Project findOrThrow(UUID id) {
