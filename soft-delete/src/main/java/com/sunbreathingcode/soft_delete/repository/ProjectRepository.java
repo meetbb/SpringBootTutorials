@@ -1,6 +1,7 @@
 package com.sunbreathingcode.soft_delete.repository;
 
 import com.sunbreathingcode.soft_delete.model.Project;
+import jakarta.transaction.Transactional;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -25,4 +26,14 @@ public interface ProjectRepository extends JpaRepository<Project, UUID> {
             "WHERE id = :id AND deleted_at IS NOT NULL",
             nativeQuery = true)
     int restoreById(@Param("id") UUID id, @Param("now") Instant now);
+
+    @Transactional
+    @Modifying
+    @Query(value = "DELETE FROM project WHERE id IN (" +
+            "  SELECT p.id FROM project p " +
+            "  WHERE p.deleted_at IS NOT NULL AND p.deleted_at < :cutoff " +
+            "    AND NOT EXISTS (SELECT 1 FROM task t WHERE t.project_id = p.id) " +
+            "  LIMIT :batchSize)",
+            nativeQuery = true)
+    int purgeBatch(@Param("cutoff") Instant cutoff, @Param("batchSize") int batchSize);
 }
