@@ -2,12 +2,16 @@ package com.sunbreathingcode.soft_delete.model;
 
 import jakarta.persistence.*;
 import lombok.Getter;
+import org.hibernate.annotations.SQLDelete;
+import org.hibernate.annotations.SQLRestriction;
 
 import java.time.Instant;
 import java.util.UUID;
 
 @Entity
 @Table(name = "project")
+@SQLDelete(sql = "UPDATE project SET deleted_at = now() WHERE id = ?")
+@SQLRestriction("deleted_at IS NULL")
 public class Project extends SoftDeletable {
 
     @Id

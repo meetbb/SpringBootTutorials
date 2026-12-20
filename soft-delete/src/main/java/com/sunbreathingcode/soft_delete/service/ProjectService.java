@@ -5,8 +5,10 @@ import com.sunbreathingcode.soft_delete.exception.ResourceNotFoundException;
 import com.sunbreathingcode.soft_delete.model.Project;
 import com.sunbreathingcode.soft_delete.repository.ProjectRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Clock;
 import java.util.List;
@@ -40,6 +42,15 @@ public class ProjectService {
         Project project = findOrThrow(id);
         project.rename(newName.trim(), clock.instant());
         return toResponse(project);
+    }
+
+    @Transactional
+    public void delete(UUID id, String deletedBy) {
+        if (deletedBy == null || deletedBy.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "X-User header is required");
+        }
+        Project project = findOrThrow(id);
+        project.softDelete(deletedBy.trim(), clock.instant());
     }
 
     private Project findOrThrow(UUID id) {
