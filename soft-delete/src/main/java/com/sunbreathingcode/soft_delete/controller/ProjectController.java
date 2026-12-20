@@ -38,4 +38,10 @@ public class ProjectController {
     public ProjectResponse rename(@PathVariable UUID id, @Valid @RequestBody ProjectRequest request) {
         return projectService.rename(id, request.name());
     }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> delete(@PathVariable UUID id, @RequestHeader("X-User") String user) {
+        projectService.delete(id, user);
+        return ResponseEntity.noContent().build();
+    }
 }
