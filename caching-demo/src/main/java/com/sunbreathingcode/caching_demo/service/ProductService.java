@@ -1,11 +1,13 @@
 package com.sunbreathingcode.caching_demo.service;
 
+import com.sunbreathingcode.caching_demo.config.CacheConfig;
 import com.sunbreathingcode.caching_demo.dto.ProductResponse;
 import com.sunbreathingcode.caching_demo.exception.ProductNotFoundException;
 import com.sunbreathingcode.caching_demo.repository.ProductRepository;
 import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -16,6 +18,7 @@ public class ProductService {
 
     private final ProductRepository productRepository;
 
+    @Cacheable(cacheNames = CacheConfig.PRODUCTS_CACHE, key = "#id")
     public ProductResponse getById(Long id) {
         long start = System.nanoTime();
 
