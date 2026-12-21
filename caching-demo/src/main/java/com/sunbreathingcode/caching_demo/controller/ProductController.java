@@ -2,6 +2,7 @@ package com.sunbreathingcode.caching_demo.controller;
 
 import com.sunbreathingcode.caching_demo.dto.ProductRequest;
 import com.sunbreathingcode.caching_demo.dto.ProductResponse;
+import com.sunbreathingcode.caching_demo.exception.ProductNotFoundException;
 import com.sunbreathingcode.caching_demo.service.ProductService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -28,7 +29,8 @@ public class ProductController {
 
     @GetMapping("/{id}")
     public ProductResponse getById(@PathVariable Long id) {
-        return productService.getById(id);
+        return productService.findById(id)
+                .orElseThrow(() -> new ProductNotFoundException(id));
     }
 
     @PostMapping

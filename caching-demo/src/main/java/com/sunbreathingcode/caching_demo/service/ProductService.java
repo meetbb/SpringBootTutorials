@@ -14,6 +14,8 @@ import org.springframework.cache.annotation.CachePut;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 
+import java.util.Optional;
+
 @Service
 @RequiredArgsConstructor
 public class ProductService {
@@ -22,14 +24,15 @@ public class ProductService {
 
     private final ProductRepository productRepository;
 
-    @Cacheable(cacheNames = CacheConfig.PRODUCTS_CACHE, key = "#id")
-    public ProductResponse getById(Long id) {
+    // Optional so "not found" is cached too (Spring stores Optional.empty() as a null marker).
+    // sync = true: on a miss only one caller loads the value, the rest wait for it.
+    @Cacheable(cacheNames = CacheConfig.PRODUCTS_CACHE, key = "#id", sync = true)
+    public Optional<ProductResponse> findById(Long id) {
         long start = System.nanoTime();
 
-        ProductResponse response = productRepository
+        Optional<ProductResponse> response = productRepository
                 .findById(id)
-                .map(ProductResponse::from)
-                .orElseThrow(() -> new ProductNotFoundException(id));
+                .map(ProductResponse::from);
 
         simulateSlowQuery();
 
@@ -40,6 +43,8 @@ public class ProductService {
 
     // No @Transactional on purpose: each repository call commits on its own,
     // so the DB commit finishes before Spring updates the cache.
+    // @CachePut replaces a cached "not found" marker if someone asked for this id before it existed.
+    @CachePut(cacheNames = CacheConfig.PRODUCTS_CACHE, key = "#result.id")
     public ProductResponse create(ProductRequest request) {
         Product saved = productRepository.save(
                 new Product(request.name(), request.price(), request.description()));
