@@ -36,6 +36,7 @@ public class CacheConfig {
                 .builder(writer)
                 .cacheDefaults(defaults)
                 .withCacheConfiguration(PRODUCTS_CACHE, productsConfig)
+                .enableStatistics()
                 .build();
     }
 }
