@@ -2,9 +2,9 @@
 
 **Recap:** Checkpoint 3 made reads fast. The first read of a product goes to Postgres, and the next ones come from Redis under keys like `v1:products::1` with a 10-minute TTL.
 
-**The problem now:** the cache has no idea when the database changes. This checkpoint adds create, update and delete, shows you the bug that caching causes, and then fixes it. I haven't changed any of your files.
+**The problem now:** the cache has no idea when the database changes. This checkpoint adds create, update and delete, shows you the bug that caching causes, and then fixes it.
 
-You'll touch these files:
+We'll touch these files:
 
 | #   | File                                | Change                                           |
 | :-- | :---------------------------------- | :----------------------------------------------- |

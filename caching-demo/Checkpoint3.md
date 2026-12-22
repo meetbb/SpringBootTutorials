@@ -1,6 +1,6 @@
 # Checkpoint 3: Cache-aside with Redis and a TTL
 
-**Recap:** Checkpoint 2 gave you `GET /api/products/{id}`, which takes about 300 ms on every call and logs `DB read for product N took ...ms`. This checkpoint makes the second and later reads fast.
+**Recap:** Checkpoint 2 gave us `GET /api/products/{id}`, which takes about 300 ms on every call and logs `DB read for product N took ...ms`. This checkpoint makes the second and later reads fast.
 
 ## The idea in one picture
 
@@ -19,7 +19,7 @@ GET /api/products/1
                        store result in Redis with TTL, return it
 ```
 
-This is the cache-aside pattern, and your service code stays unchanged apart from one annotation.
+This is the cache-aside pattern, and our service code stays unchanged apart from one annotation.
 
 You'll touch two places:
 

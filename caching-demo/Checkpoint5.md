@@ -2,7 +2,7 @@
 
 **Recap:** Checkpoint 4 made writes keep the cache honest, with `@CachePut` on update and `@CacheEvict` on delete. Reads are fast, and every entry has a TTL.
 
-**Three things can still hurt you:**
+**Three things can still hurt us:**
 
 | Trap        | What goes wrong today                                                                 |
 | :---------- | :------------------------------------------------------------------------------------ |
@@ -10,14 +10,12 @@
 | Missing ids | `GET /api/products/999` is slow every time, because Spring doesn't cache a thrown 404 |
 | Redis down  | Any Redis error becomes a 500, so the cache made the system *less* reliable           |
 
-I haven't changed your project. Before writing this I built the whole checkpoint in a scratch copy under the scratchpad and ran it against your Postgres and Redis containers. It found two things that would have gone wrong from a tutorial or from memory:
+Before writing this, there is a possibility of two things that can go wrong from a tutorial or from memory:
 
-1. **`sync = true` alone does not stop a stampede on your versions.** With the default cache writer, 20 parallel cold reads caused **20** database reads. With the *locking* writer, the same test caused **1**.
-2. **You can't give "not found" entries a shorter TTL through the TTL function.** The code path used by `sync = true` calls the TTL function with a `null` value (I read it in the bytecode). So it can't tell a real product from a "missing" marker. We use one TTL and heal it another way (Step 2).
+1. **`sync = true` alone does not stop a stampede on our versions.** With the default cache writer, 20 parallel cold reads caused **20** database reads. With the *locking* writer, the same test caused **1**.
+2. **We can't give "not found" entries a shorter TTL through the TTL function.** The code path used by `sync = true` calls the TTL function with a `null` value. So it can't tell a real product from a "missing" marker. We use one TTL and heal it another way (Step 2).
 
-The scratch copy and its `scratch:` keys are cleaned up. Your files and your Redis are as you left them.
-
-You'll touch these files:
+We'll touch these files:
 
 | #   | File                                | Change                                                                                                |
 | :-- | :---------------------------------- | :---------------------------------------------------------------------------------------------------- |

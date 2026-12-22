@@ -1,8 +1,8 @@
 # Checkpoint 2: The slow baseline
 
-**Recap:** Checkpoint 1 gave you Postgres, Redis, a `Product` entity, a repository and five seeded rows. The app starts and connects to both.
+**Recap:** Checkpoint 1 gave us Postgres, Redis, a `Product` entity, a repository and five seeded rows. The app starts and connects to both.
 
-**This checkpoint:** one read endpoint, `GET /api/products/{id}`, with no cache and a deliberate 300 ms delay. We write down the baseline numbers now, so Checkpoint 3 has something to beat. I haven't changed any of your files.
+**This checkpoint:** one read endpoint, `GET /api/products/{id}`, with no cache and a deliberate 300 ms delay. We write down the baseline numbers now, so Checkpoint 3 has something to beat.
 
 ## What we'll build
 
@@ -12,7 +12,7 @@ Request → ProductController → ProductService → ProductRepository → Postg
                           Thread.sleep(300) lives here
 ```
 
-You'll create five files, in this order, because each one depends on the one before:
+We'll create five files, in this order, because each one depends on the one before:
 
 | #   | File                       | Package      |
 | :-- | :------------------------- | :----------- |
@@ -26,7 +26,7 @@ Create the new packages: `dto`, `exception`, `service`, `controller`. They sit n
 
 ## Step 1: The response DTO
 
-A DTO (data transfer object) is the shape of data you send over the wire. It's the iOS `Codable` struct you'd send to the client, as opposed to your Core Data object.
+A DTO (data transfer object) is the shape of data we send over the wire. It's the iOS `Codable` struct we'd send to the client, as opposed to our Core Data object.
 
 `dto/ProductResponse.java`:
 
@@ -59,8 +59,8 @@ public record ProductResponse(
 
 Why:
 
-1. **A `record` is an immutable data class.** It's like a Swift `struct` with `let` properties. Java generates the constructor, getters, `equals` and `toString` for you. Its accessors are `id()` rather than `getId()`.
-2. **Why not return the `Product` entity directly?** The entity is tied to Hibernate. It can carry proxy objects and lazy-loaded fields, and returning it would let the table's shape leak into your API. In Checkpoint 3 we store this DTO in Redis, and a plain record serialises to JSON cleanly. Entities don't.
+1. **A `record` is an immutable data class.** It's like a Swift `struct` with `let` properties. Java generates the constructor, getters, `equals` and `toString` for us. Its accessors are `id()` rather than `getId()`.
+2. **Why not return the `Product` entity directly?** The entity is tied to Hibernate. It can carry proxy objects and lazy-loaded fields, and returning it would let the table's shape leak into our API. In Checkpoint 3 we store this DTO in Redis, and a plain record serialises to JSON cleanly. Entities don't.
 3. **`from(...)` is a static factory** that converts entity to DTO in one place. If you add a column later, you edit one method.
 
 ## Step 2: The "not found" exception
@@ -78,7 +78,7 @@ public class ProductNotFoundException extends RuntimeException {
 }
 ```
 
-1. **`RuntimeException` is an unchecked exception.** Java also has *checked* exceptions that you must declare or catch. Spring code uses unchecked ones, so exceptions can pass up through the layers to one central handler.
+1. **`RuntimeException` is an unchecked exception.** Java also has *checked* exceptions that we must declare or catch. Spring code uses unchecked ones, so exceptions can pass up through the layers to one central handler.
 2. **The service throws a domain exception**, not an HTTP status. The service layer shouldn't know about HTTP. The handler in Step 5 converts it to a 404.
 
 ## Step 3: The service, with the deliberate slowness
@@ -137,8 +137,8 @@ Why:
 1. **`@Service`** is the same idea as `@Component` from the seeder: Spring creates one instance and injects dependencies through the constructor. The name documents which layer it is.
 2. **`findById` returns an `Optional<Product>`**, like a Swift optional. `.map(...)` converts the entity if present. `.orElseThrow(...)` throws if it's empty. This replaces a null check.
 3. **`ProductResponse::from` is a method reference**, shorthand for `p -> ProductResponse.from(p)`.
-4. **The log line is the most important part.** In Checkpoint 3 we put `@Cacheable` on `getById`. On a cache hit, Spring skips the method, so **this log line won't print**. A missing log line is how you'll prove the cache is working, along with the lack of SQL.
-5. **Interrupt handling.** `Thread.sleep` forces you to handle `InterruptedException`. The correct habit is to restore the interrupt flag and rethrow. Don't swallow it with an empty `catch`.
+4. **The log line is the most important part.** In Checkpoint 3 we put `@Cacheable` on `getById`. On a cache hit, Spring skips the method, so **this log line won't print**. A missing log line is how we'll prove the cache is working, along with the lack of SQL.
+5. **Interrupt handling.** `Thread.sleep` forces us to handle `InterruptedException`. The correct habit is to restore the interrupt flag and rethrow. Don't swallow it with an empty `catch`.
 6. **The slowness is separate from the DB call on purpose.** It stands in for what real systems do: joins across tables, aggregations, a call to another service or a rate-limited third-party API.
 
 ## Step 4: The controller
@@ -203,7 +203,7 @@ public class GlobalExceptionHandler {
 
 1. **`@RestControllerAdvice`** makes this class apply to every controller. It works like a global `catch` for the whole web layer.
 2. **`@ExceptionHandler`** says "when a controller or service throws this type, run this method instead of returning a 500".
-3. **`ProblemDetail`** is Spring's built-in implementation of RFC 9457, the standard JSON error format (`status`, `title`, `detail`). It's the same format you used in your other projects, so error responses look consistent.
+3. **`ProblemDetail`** is Spring's built-in implementation of RFC 9457, the standard JSON error format (`status`, `title`, `detail`). It's the same format we used in our other projects, so error responses look consistent.
 
 ## Step 6: Run and measure
 

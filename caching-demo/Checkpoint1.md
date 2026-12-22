@@ -1,10 +1,6 @@
 # Checkpoint 1: Setup, Postgres, Redis and the entity
 
-**Recap:** nothing yet. This is the foundation. By the end, the app starts, connects to Postgres and Redis, and has a `product` table with seed rows.
-
-## Step 1: Understand the layers you're about to create
-
-Coming from iOS, this is the rough mapping:
+## Step 1: Understand the layers we're about to create
 
 | Layer      | Package      | iOS analogy                                           | Added in     |
 | :--------- | :----------- | :---------------------------------------------------- | :----------- |
@@ -38,8 +34,8 @@ services:
       - "6379:6379"
 ```
 
-- `5433:5432` means "your Mac's port 5433 forwards to port 5432 inside the container". I used 5433 so it doesn't clash with a Postgres you may have installed locally. It also matches your other projects.
-- The data disappears when you remove the containers. That's fine here, because the seed runner recreates it. A cache demo doesn't need durable data.
+- `5433:5432` means "Mac's port 5433 forwards to port 5432 inside the container". We will use 5433 so it doesn't clash with a Postgres installed locally. It also matches other projects.
+- The data disappears when we remove the containers. That's fine here, because the seed runner recreates it. A cache demo doesn't need durable data.
 
 Start it from the `caching-demo` folder:
 
@@ -74,8 +70,8 @@ spring.cache.type=redis
 
 What each group does:
 
-1. **Datasource:** the JDBC URL is `jdbc:postgresql://host:port/database`. Spring Boot reads these keys and builds the connection pool for you, so you write no setup code.
-2. **`ddl-auto=update`:** Hibernate (the ORM that implements JPA) looks at your `@Entity` classes and creates or alters tables at startup. It's quick for learning. In production you'd use migrations (Flyway) because auto-altering a live schema is risky.
+1. **Datasource:** the JDBC URL is `jdbc:postgresql://host:port/database`. Spring Boot reads these keys and builds the connection pool for us, so no need to write setup code.
+2. **`ddl-auto=update`:** Hibernate (the ORM that implements JPA) looks at our `@Entity` classes and creates or alters tables at startup. It's quick for learning. In production we'd use migrations (Flyway) because auto-altering a live schema is risky.
 3. **`show-sql=true`:** prints every SQL statement. This is what lets us *see* the cache working later: a cache hit prints no SQL.
 4. **Redis keys:** Boot connects to Redis on startup, but doesn't fail if it's down. It connects lazily when first used.
 5. **`spring.cache.type=redis`:** tells Spring's cache abstraction to use Redis. It does nothing until we add `@EnableCaching` in Checkpoint 3.
@@ -128,7 +124,7 @@ public class Product {
 }
 ```
 
-Then add the getters and setters yourself. Your IDE can generate them (**Code → Generate → Getter and Setter** in IntelliJ). Lombok is on your classpath, but writing them by hand matches your preference and keeps the code visible. Getters go on all five fields. Setters go on `name`, `price` and `description` only. Don't add a setter for `id` or `updatedAt`, because the framework owns them.
+Then add the getters and setters. Lombok is on our classpath, but writing them by hand matches our preference and keeps the code visible. Getters go on all five fields. Setters go on `name`, `price` and `description` only. Don't add a setter for `id` or `updatedAt`, because the framework owns them.
 
 Why it looks like this:
 
@@ -136,8 +132,8 @@ Why it looks like this:
 2. **`GenerationType.IDENTITY`:** Postgres generates the id (auto-increment). Simple and fine for this project.
 3. **`BigDecimal` for price:** never use `double` for money, because `0.1 + 0.2 != 0.3` in floating point. `precision = 10, scale = 2` means up to 10 digits with 2 after the decimal point.
 4. **`@UpdateTimestamp`:** Hibernate sets `updatedAt` on every update. We'll use it in Checkpoint 4 to show that the cache returns fresh data after a PUT.
-5. **`Instant`:** a UTC point in time. It avoids time-zone bugs, the same reason you'd prefer `Date` over a locale-dependent string on iOS.
-6. **The `protected` no-arg constructor:** JPA creates objects through reflection and needs it. The public constructor is the one *you* use. It leaves out `id` and `updatedAt` on purpose, since the system sets them.
+5. **`Instant`:** a UTC point in time. It avoids time-zone bugs, the same reason we'd prefer `Date` over a locale-dependent string on iOS.
+6. **The `protected` no-arg constructor:** JPA creates objects through reflection and needs it. The public constructor is the one *we* use. It leaves out `id` and `updatedAt` on purpose, since the system sets them.
 
 ## Step 5: The repository
 
@@ -153,7 +149,7 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
 }
 ```
 
-It's an interface with no body. Spring Data JPA generates the implementation at startup, giving you `findById`, `save`, `findAll`, `deleteById`, `count` and more. `Product` is the entity type and `Long` is the id type.
+It's an interface with no body. Spring Data JPA generates the implementation at startup, giving us `findById`, `save`, `findAll`, `deleteById`, `count` and more. `Product` is the entity type and `Long` is the id type.
 
 ## Step 6: The seed runner
 
@@ -203,8 +199,8 @@ public class DataSeeder implements CommandLineRunner {
 How it works:
 
 1. **`@Component`:** tells Spring "create one instance of this class and manage it". Spring creates every `@Component` at startup. This is how dependency injection (DI) works, and it replaces you calling `init()` and passing objects around yourself.
-2. **Constructor injection:** Spring sees the constructor needs a `ProductRepository`, finds the generated one, and passes it in. This is the explicit style you prefer. With a single constructor you don't need `@Autowired`.
-3. **`CommandLineRunner`:** its `run` method executes once, right after the app finishes starting. It's similar to `application(_:didFinishLaunchingWithOptions:)`.
+2. **Constructor injection:** Spring sees the constructor needs a `ProductRepository`, finds the generated one, and passes it in. This is the explicit style we prefer. With a single constructor we don't need `@Autowired`.
+3. **`CommandLineRunner`:** its `run` method executes once, right after the app finishes starting. It's similar to `application(_:didFinishLaunchingWithOptions:)` of iOS app.
 4. **The `count() > 0` guard:** restarting the app doesn't insert duplicates.
 5. **`LoggerFactory`:** your logger. Prefer it to `System.out.println`, because it adds timestamps and levels, and we'll use the log heavily to spot cache misses.
 
@@ -241,10 +237,8 @@ Look for these in the log:
 | `password authentication failed`                                            | The `POSTGRES_*` values and the datasource properties don't match. If you changed them after first start, run `docker compose down -v` to delete the old volume |
 | `CachingDemoApplicationTests.contextLoads` fails when you run `./mvnw test` | Expected if the containers are stopped. That test starts the whole app, so it needs Postgres. Keep the containers running                                       |
 
-## What you learned
+## What we learned
 
 - How Spring Boot wires infrastructure from `application.properties` alone.
 - Entity, repository and component, and how DI gives the seeder its repository.
 - Why we log SQL: it will show us exactly when a request touched the database.
-
-When Verify passes, tell me and I'll walk through Checkpoint 2, the slow baseline. If anything above fails, paste the log and I'll look at it.
