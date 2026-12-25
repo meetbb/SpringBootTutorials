@@ -14,7 +14,7 @@ public class DriverLocationController {
 
     private final DriverLocationService service;
 
-    @PostMapping("/drivers/{id}/location")
+    @PostMapping("/{driverId}/location")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void updateLocation(@PathVariable String driverId, @Valid @RequestBody LocationUpdateRequest request) {
         service.updateLocation(driverId, request.lat(), request.lng());
