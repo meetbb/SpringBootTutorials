@@ -7,7 +7,9 @@ import com.sunbreathingcode.ride_hailing_service.service.TripService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import java.util.UUID;
 
@@ -42,5 +44,10 @@ public class TripController {
     @PostMapping("/{id}/cancel")
     public TripResponse cancel(@PathVariable UUID id) {
         return TripResponse.from(tripService.transition(id, TripStatus.CANCELLED));
+    }
+
+    @GetMapping(value = "/{id}/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+    public SseEmitter stream(@PathVariable UUID id) {
+        return tripService.openLocationStream(id);
     }
 }

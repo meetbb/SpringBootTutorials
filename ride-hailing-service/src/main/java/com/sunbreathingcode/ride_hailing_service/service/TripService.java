@@ -4,9 +4,13 @@ import com.sunbreathingcode.ride_hailing_service.dto.NearbyDriverResponse;
 import com.sunbreathingcode.ride_hailing_service.exception.TripNotFoundException;
 import com.sunbreathingcode.ride_hailing_service.model.Trip;
 import com.sunbreathingcode.ride_hailing_service.model.TripStatus;
+import com.sunbreathingcode.ride_hailing_service.realtime.TripStreamRegistry;
 import com.sunbreathingcode.ride_hailing_service.repository.TripRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import java.time.Clock;
 import java.util.UUID;
@@ -22,6 +26,7 @@ public class TripService {
     private final DriverSearchService driverSearchService;
     private final DriverClaimService driverClaimService;
     private final Clock clock;
+    private final TripStreamRegistry tripStreams;
 
     // Deliberately NOT @Transactional: see "Design decisions".
     public Trip requestTrip(String riderId, double pickupLat, double pickupLng) {
@@ -69,8 +74,21 @@ public class TripService {
         // Save first, release second: if release fails we waste a driver, we never double-book one.
         boolean tripEnded = target == TripStatus.COMPLETED || target == TripStatus.CANCELLED;
         if (tripEnded && saved.getDriverId() != null) {
+            // Order matters: tell the rider first, THEN free the driver.
+            // Otherwise a new trip could claim this driver and subscribe before we close the old stream.
+            tripStreams.close(saved.getDriverId(), saved.getStatus());
             driverClaimService.release(saved.getDriverId());
         }
         return saved;
+    }
+
+    // Only a trip with a driver and not yet finished has anything to stream
+    public SseEmitter openLocationStream(UUID tripId) {
+        Trip trip = tripRepository.findById(tripId).orElseThrow(() -> new TripNotFoundException(tripId));
+        boolean live = trip.getStatus() == TripStatus.MATCHED || trip.getStatus() == TripStatus.DRIVER_ARRIVED || trip.getStatus() == TripStatus.IN_PROGRESS;
+        if (!live) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Trip " + tripId + " is " + trip.getStatus() + ": there is no driver to follow");
+        }
+        return tripStreams.subscribe(trip.getDriverId());
     }
 }
