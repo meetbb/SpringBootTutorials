@@ -2,6 +2,7 @@ package com.sunbreathingcode.ride_hailing_service.exception;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -23,4 +24,19 @@ public class ApiExceptionHandler {
         return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, detail);
     }
 
+    @ExceptionHandler(ObjectOptimisticLockingFailureException.class)
+    public ProblemDetail handleLockConflict(ObjectOptimisticLockingFailureException ex) {
+        // Someone else changed this row first. The client should reload and retry.
+        return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, "The trip was changed by another request. Reload and retry.");
+    }
+
+    @ExceptionHandler(InvalidTripTransitionException.class)
+    public ProblemDetail handleInvalidTransition(InvalidTripTransitionException ex) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
+    }
+
+    @ExceptionHandler(TripNotFoundException.class)
+    public ProblemDetail handleTripNotFound(TripNotFoundException ex) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, ex.getMessage());
+    }
 }

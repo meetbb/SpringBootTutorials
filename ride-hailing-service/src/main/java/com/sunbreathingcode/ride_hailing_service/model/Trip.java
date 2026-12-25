@@ -1,5 +1,6 @@
 package com.sunbreathingcode.ride_hailing_service.model;
 
+import com.sunbreathingcode.ride_hailing_service.exception.InvalidTripTransitionException;
 import jakarta.persistence.*;
 import lombok.Getter;
 
@@ -57,6 +58,19 @@ public class Trip {
         this.pickupLng = pickupLng;
         this.status = TripStatus.REQUESTED;
         this.requestedAt = now;
+        this.updatedAt = now;
+    }
+
+    public void matchWith(String driverId, Instant now) {
+        transitionTo(TripStatus.MATCHED, now);
+        this.driverId = driverId;
+    }
+
+    public void transitionTo(TripStatus target, Instant now) {
+        if (!status.canMoveTo(target)) {
+            throw new InvalidTripTransitionException(status, target);
+        }
+        this.status = target;
         this.updatedAt = now;
     }
 }
