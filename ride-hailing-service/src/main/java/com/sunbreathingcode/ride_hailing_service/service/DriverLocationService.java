@@ -18,8 +18,10 @@ public class DriverLocationService {
     private final StringRedisTemplate redis;
     private final Clock clock;
     private final TripStreamRegistry tripStreams;
+    private final DriverUpdateRateLimiter rateLimiter;
 
     public void updateLocation(String driverId, double lat, double lng) {
+        rateLimiter.checkAllowed(driverId);
         // Point(x, y): x is LONGITUDE, y is LATITUDE. Redis wants longitude first.
         redis.opsForGeo().add(GEO_KEY, new Point(lng, lat), driverId);
         // Server time, not phone time. Checkpoint 3 compares this with the Clock to detect stale drivers.
