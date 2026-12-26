@@ -15,7 +15,7 @@ import static com.sunbreathingcode.ride_hailing_service.service.DriverLocationSe
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
 
-public class DriverLocationServiceTest extends AbstractRedisIntegrationTest {
+public class DriverLocationServiceTest extends AbstractIntegrationTest {
 
     @Autowired
     private DriverLocationService service;

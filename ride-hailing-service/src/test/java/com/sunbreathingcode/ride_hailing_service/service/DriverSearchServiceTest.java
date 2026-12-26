@@ -1,6 +1,6 @@
 package com.sunbreathingcode.ride_hailing_service.service;
 
-import com.sunbreathingcode.ride_hailing_service.AbstractRedisIntegrationTest;
+import com.sunbreathingcode.ride_hailing_service.AbstractIntegrationTest;
 import com.sunbreathingcode.ride_hailing_service.MutableClock;
 import com.sunbreathingcode.ride_hailing_service.TestClockConfig;
 import com.sunbreathingcode.ride_hailing_service.dto.NearbyDriverResponse;
@@ -19,7 +19,7 @@ import static com.sunbreathingcode.ride_hailing_service.service.DriverSearchServ
 import static org.assertj.core.api.Assertions.assertThat;
 
 @Import(TestClockConfig.class)
-public class DriverSearchServiceTest extends AbstractRedisIntegrationTest {
+public class DriverSearchServiceTest extends AbstractIntegrationTest {
 
     // The search point. 0.001 degrees of latitude is about 111 metres.
     private static final double LAT = 12.9716;

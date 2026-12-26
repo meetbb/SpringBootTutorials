@@ -2,53 +2,33 @@ package com.sunbreathingcode.ride_hailing_service.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.request;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.sunbreathingcode.ride_hailing_service.AbstractRedisIntegrationTest;
-import com.sunbreathingcode.ride_hailing_service.repository.TripRepository;
-import org.junit.jupiter.api.BeforeEach;
+import com.sunbreathingcode.ride_hailing_service.AbstractIntegrationTest;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
-import org.springframework.data.redis.core.RedisCallback;
-import org.springframework.data.redis.core.StringRedisTemplate;
-import org.springframework.http.MediaType;
-import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
 import java.util.UUID;
 
-@AutoConfigureMockMvc
-class TripStreamTest extends AbstractRedisIntegrationTest {
+class TripStreamTest extends AbstractIntegrationTest {
 
-    @Autowired private MockMvc mockMvc;
-    @Autowired private StringRedisTemplate redis;
-    @Autowired private TripRepository tripRepository;
-
-    @BeforeEach
-    void cleanBothStores() {
-        redis.execute((RedisCallback<Object>) connection -> {
-            connection.serverCommands().flushAll();
-            return null;
-        });
-        tripRepository.deleteAll();
-    }
-
-    private void driverAt(double lat, double lng) throws Exception {
-        mockMvc.perform(post("/drivers/driver-1/location")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"lat\":" + lat + ",\"lng\":" + lng + "}")).andExpect(status().isNoContent());
-    }
-
-    private UUID matchedTrip() throws Exception {
-        driverAt(12.9720, 77.5950);
-        mockMvc.perform(post("/trips")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"riderId\":\"rider-1\",\"pickupLat\":12.9716,\"pickupLng\":77.5946}")
-        ).andExpect(status().isCreated());
-        return tripRepository.findAll().get(0).getId();
+    // Pushes are written by a sender thread (checkpoint 9), so the text arrives a moment later.
+    // Poll for up to 3 seconds instead of sleeping a fixed time.
+    static String awaitContent(MvcResult stream, String... fragments) throws Exception {
+        String content = "";
+        for (int i = 0; i < 60; i++) {
+            content = stream.getResponse().getContentAsString();
+            boolean allPresent = true;
+            for (String fragment : fragments) {
+                allPresent &= content.contains(fragment);
+            }
+            if (allPresent) {
+                return content;
+            }
+            Thread.sleep(50);
+        }
+        return content; // the caller's assertion fails with the real content in the message
     }
 
     @Test
@@ -59,10 +39,9 @@ class TripStreamTest extends AbstractRedisIntegrationTest {
         MvcResult stream = mockMvc.perform(get("/trips/" + tripId + "/stream"))
                 .andExpect(request().asyncStarted()).andReturn();
 
-        driverAt(12.9800, 77.6000); // the driver moves
+        driverAt("driver-1", 12.9800, 77.6000); // the driver moves
 
-        // The push is written on the same thread as the driver's POST, so it is already there.
-        assertThat(stream.getResponse().getContentAsString()).contains("location").contains("12.98");
+        assertThat(awaitContent(stream, "location", "12.98")).contains("location").contains("12.98");
     }
 
     @Test
@@ -71,19 +50,17 @@ class TripStreamTest extends AbstractRedisIntegrationTest {
         MvcResult stream = mockMvc.perform(get("/trips/" + tripId + "/stream"))
                 .andExpect(request().asyncStarted()).andReturn();
 
-        mockMvc.perform(post("/trips/" + tripId + "/arrive")).andExpect(status().isOk());
-        mockMvc.perform(post("/trips/" + tripId + "/start")).andExpect(status().isOk());
-        mockMvc.perform(post("/trips/" + tripId + "/complete")).andExpect(status().isOk());
+        act(tripId, "arrive").andExpect(status().isOk());
+        act(tripId, "start").andExpect(status().isOk());
+        act(tripId, "complete").andExpect(status().isOk());
 
-        assertThat(stream.getResponse().getContentAsString()).contains("trip-ended").contains("COMPLETED");
+        assertThat(awaitContent(stream, "trip-ended", "COMPLETED")).contains("trip-ended").contains("COMPLETED");
     }
 
     @Test
     void tripWithoutADriverCannotBeStreamed() throws Exception {
         // No driver is registered, so the trip stays REQUESTED.
-        mockMvc.perform(post("/trips")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"riderId\":\"rider-1\",\"pickupLat\":12.9716,\"pickupLng\":77.5946}"));
+        requestTrip("rider-1");
         UUID tripId = tripRepository.findAll().get(0).getId();
 
         mockMvc.perform(get("/trips/" + tripId + "/stream")).andExpect(status().isConflict());

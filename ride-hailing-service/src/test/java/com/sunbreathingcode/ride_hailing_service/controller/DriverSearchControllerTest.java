@@ -1,13 +1,11 @@
 package com.sunbreathingcode.ride_hailing_service.controller;
 
-import com.sunbreathingcode.ride_hailing_service.AbstractRedisIntegrationTest;
+import com.sunbreathingcode.ride_hailing_service.AbstractIntegrationTest;
 import com.sunbreathingcode.ride_hailing_service.service.DriverLocationService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.data.redis.core.StringRedisTemplate;
-import org.springframework.test.web.servlet.MockMvc;
 
 import java.util.List;
 
@@ -17,11 +15,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@AutoConfigureMockMvc
-public class DriverSearchControllerTest extends AbstractRedisIntegrationTest {
+public class DriverSearchControllerTest extends AbstractIntegrationTest {
 
-    @Autowired
-    private MockMvc mockMvc;
     @Autowired
     private DriverLocationService locationService;
     @Autowired

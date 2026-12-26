@@ -3,18 +3,12 @@ package com.sunbreathingcode.ride_hailing_service.controller;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.sunbreathingcode.ride_hailing_service.AbstractRedisIntegrationTest;
+import com.sunbreathingcode.ride_hailing_service.AbstractIntegrationTest;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
-import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
-@AutoConfigureMockMvc // lets us call controllers in-memory, with no real HTTP port
-class DriverLocationControllerTest extends AbstractRedisIntegrationTest {
-
-    @Autowired private MockMvc mockMvc;
+class DriverLocationControllerTest extends AbstractIntegrationTest {
 
     private ResultActions sendLocation(String json) throws Exception {
         return mockMvc.perform(post("/drivers/driver-1/location")
