@@ -2,11 +2,6 @@
 
 **What we build and why:** a local Postgres and Redis in Docker, plus a versioned SQL migration that creates the `trip` table. The Spring Boot app must start and check that the table matches the Java entity.
 
-## Recap
-- Map approved, and Postgres port 5434 confirmed in CLAUDE.md.
-- Your project is a bare Spring Initializr skeleton (Boot 4.2.1) with JPA and Web. Nothing runs yet.
-- Your base package is `com.sunbreathingcode.ride_hailing_service`, with an underscore from Initializr. I use it as is.
-
 ## What we'll do
 1. Write `compose.yaml` for Postgres 16 (port 5434) and Redis 7.
 2. Add three dependencies to `pom.xml` and the database settings to `application.properties`.
@@ -325,5 +320,3 @@ This shows why we never edit a migration after it has run: Flyway compares finge
 - The password in `application.properties` is dev only. Real secrets come from the environment.
 - `Trip` has no setters or logic yet. Matching is checkpoint 4 and transitions are checkpoint 5.
 - Lombok is in your pom but unused. Say if you want it removed.
-
-Tell me your answers to the three prediction questions, then run the steps and tell me how it went. When you're ready, say "next".
