@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 660" width="900" height="660" font-family="Helvetica, Arial, sans-serif">
+  <title>Offset pagination versus keyset pagination</title>
+  <desc>Offset reads and discards skipped rows. Keyset jumps to the cursor and reads only one page.</desc>
+  <defs>
+    <marker id="arrO" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#ea580c"/>
+    </marker>
+    <marker id="arrG" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#16a34a"/>
+    </marker>
+    <marker id="arrK" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/>
+    </marker>
+  </defs>
+  <rect width="900" height="660" fill="#ffffff"/>
+
+  <text x="450" y="28" text-anchor="middle" font-size="18" font-weight="bold" fill="#111827">Offset pagination vs keyset pagination</text>
+  <text x="450" y="48" text-anchor="middle" font-size="12" fill="#6b7280">Both bars are one rider's trips in the index, newest on the left. Deep page = far to the right.</text>
+
+  <!-- Panel A: offset -->
+  <rect x="30" y="62" width="840" height="150" rx="8" fill="#fff7ed" stroke="#fdba74"/>
+  <text x="45" y="84" font-size="14" font-weight="bold" font-family="Menlo, Consolas, monospace" fill="#9a3412">OFFSET 100000 LIMIT 20</text>
+  <rect x="50" y="102" width="680" height="40" fill="#e5e7eb" stroke="#9ca3af"/>
+  <text x="390" y="127" text-anchor="middle" font-size="13" fill="#374151">100,000 entries read, then thrown away</text>
+  <rect x="730" y="102" width="120" height="40" fill="#bbf7d0" stroke="#16a34a"/>
+  <text x="790" y="127" text-anchor="middle" font-size="13" font-weight="bold" fill="#166534">20 returned</text>
+  <line x1="50" y1="170" x2="50" y2="146" stroke="#ea580c" stroke-width="2" marker-end="url(#arrO)"/>
+  <text x="60" y="176" font-size="12" fill="#9a3412">start at the newest entry and count</text>
+  <text x="45" y="200" font-size="12" font-weight="bold" fill="#9a3412">Cost grows with depth: page 5000 reads 100,020 entries to return 20.</text>
+
+  <!-- Panel B: keyset -->
+  <rect x="30" y="228" width="840" height="150" rx="8" fill="#f0fdf4" stroke="#86efac"/>
+  <text x="45" y="250" font-size="14" font-weight="bold" font-family="Menlo, Consolas, monospace" fill="#166534">where (requested_at, id) &lt; cursor  limit 20</text>
+  <rect x="610" y="262" width="250" height="26" rx="13" fill="#ffedd5" stroke="#ea580c"/>
+  <text x="735" y="279" text-anchor="middle" font-size="12" fill="#9a3412">cursor = last row of the previous page</text>
+  <line x1="730" y1="288" x2="730" y2="306" stroke="#ea580c" stroke-width="2" marker-end="url(#arrO)"/>
+  <rect x="50" y="308" width="680" height="40" fill="#f9fafb" stroke="#d1d5db" stroke-dasharray="5 4"/>
+  <text x="390" y="333" text-anchor="middle" font-size="13" fill="#9ca3af">never touched</text>
+  <rect x="730" y="308" width="120" height="40" fill="#bbf7d0" stroke="#16a34a"/>
+  <text x="790" y="333" text-anchor="middle" font-size="13" font-weight="bold" fill="#166534">20 returned</text>
+  <text x="45" y="368" font-size="12" font-weight="bold" fill="#166534">The B-tree finds the cursor directly. Page 1 and page 5000 cost about the same.</text>
+
+  <!-- Panel C: chart -->
+  <rect x="30" y="394" width="400" height="250" rx="8" fill="#f9fafb" stroke="#d1d5db"/>
+  <text x="230" y="416" text-anchor="middle" font-size="13" font-weight="bold" fill="#374151">Time per request as the user goes deeper</text>
+  <line x1="80" y1="610" x2="80" y2="432" stroke="#6b7280" stroke-width="1.5" marker-end="url(#arrK)"/>
+  <line x1="80" y1="610" x2="410" y2="610" stroke="#6b7280" stroke-width="1.5" marker-end="url(#arrK)"/>
+  <text x="245" y="632" text-anchor="middle" font-size="12" fill="#6b7280">page depth</text>
+  <text x="58" y="520" font-size="12" fill="#6b7280" transform="rotate(-90 58 520)" text-anchor="middle">time</text>
+  <line x1="85" y1="590" x2="400" y2="455" stroke="#ea580c" stroke-width="3"/>
+  <line x1="85" y1="590" x2="400" y2="590" stroke="#16a34a" stroke-width="3"/>
+  <text x="300" y="440" font-size="12" font-weight="bold" fill="#ea580c">offset: keeps climbing</text>
+  <text x="300" y="582" font-size="12" font-weight="bold" fill="#16a34a">keyset: flat</text>
+
+  <!-- Panel D: stability -->
+  <rect x="450" y="394" width="420" height="250" rx="8" fill="#eff6ff" stroke="#93c5fd"/>
+  <text x="660" y="416" text-anchor="middle" font-size="13" font-weight="bold" fill="#1e3a8a">Second difference: stable results</text>
+  <text x="465" y="444" font-size="12" font-weight="bold" fill="#9a3412">Offset</text>
+  <text x="465" y="462" font-size="12" fill="#374151">A rider finishes a new trip while you scroll.</text>
+  <text x="465" y="478" font-size="12" fill="#374151">Every row shifts down by one, so page 2 starts</text>
+  <text x="465" y="494" font-size="12" fill="#374151">with the row you already saw at the end of</text>
+  <text x="465" y="510" font-size="12" fill="#374151">page 1. (A delete would make you skip a row.)</text>
+  <text x="465" y="544" font-size="12" font-weight="bold" fill="#166534">Keyset</text>
+  <text x="465" y="562" font-size="12" fill="#374151">The cursor names a row, not a position.</text>
+  <text x="465" y="578" font-size="12" fill="#374151">New trips at the top do not move it.</text>
+  <text x="465" y="594" font-size="12" fill="#374151">No repeats and no gaps, as long as the sort</text>
+  <text x="465" y="610" font-size="12" fill="#374151">order is unique (that is why id is in the cursor).</text>
+  <text x="465" y="632" font-size="12" font-style="italic" fill="#6b7280">Trade-off: no "jump to page 50".</text>
+</svg>

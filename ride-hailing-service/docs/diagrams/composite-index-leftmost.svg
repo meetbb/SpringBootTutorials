@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 490" width="900" height="490" font-family="Helvetica, Arial, sans-serif">
+  <title>Which queries can use a composite index</title>
+  <desc>The leftmost-prefix rule for an index on rider_id, requested_at, id.</desc>
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/>
+    </marker>
+  </defs>
+  <rect width="900" height="490" fill="#ffffff"/>
+
+  <text x="450" y="28" text-anchor="middle" font-size="18" font-weight="bold" fill="#111827">Column order decides which queries the index can help</text>
+  <text x="450" y="48" text-anchor="middle" font-size="12" fill="#6b7280">Like a phone book: sorted by last name, then first name, then phone number.</text>
+
+  <!-- sort keys -->
+  <rect x="120" y="66" width="200" height="40" rx="6" fill="#dbeafe" stroke="#2563eb"/>
+  <text x="220" y="85" text-anchor="middle" font-size="12" fill="#1e3a8a">1st sort key</text>
+  <text x="220" y="100" text-anchor="middle" font-size="13" font-weight="bold" font-family="Menlo, Consolas, monospace" fill="#1e3a8a">rider_id</text>
+  <rect x="350" y="66" width="200" height="40" rx="6" fill="#e0e7ff" stroke="#6366f1"/>
+  <text x="450" y="85" text-anchor="middle" font-size="12" fill="#3730a3">2nd sort key (inside each rider)</text>
+  <text x="450" y="100" text-anchor="middle" font-size="13" font-weight="bold" font-family="Menlo, Consolas, monospace" fill="#3730a3">requested_at DESC</text>
+  <rect x="580" y="66" width="200" height="40" rx="6" fill="#ede9fe" stroke="#8b5cf6"/>
+  <text x="680" y="85" text-anchor="middle" font-size="12" fill="#5b21b6">3rd sort key (tie-breaker)</text>
+  <text x="680" y="100" text-anchor="middle" font-size="13" font-weight="bold" font-family="Menlo, Consolas, monospace" fill="#5b21b6">id DESC</text>
+  <line x1="322" y1="86" x2="346" y2="86" stroke="#6b7280" stroke-width="1.5" marker-end="url(#arr)"/>
+  <line x1="552" y1="86" x2="576" y2="86" stroke="#6b7280" stroke-width="1.5" marker-end="url(#arr)"/>
+
+  <!-- header -->
+  <text x="40" y="140" font-size="12" font-weight="bold" fill="#6b7280">QUERY</text>
+  <text x="448" y="140" font-size="12" font-weight="bold" fill="#6b7280">USES INDEX?</text>
+  <text x="560" y="140" font-size="12" font-weight="bold" fill="#6b7280">WHY</text>
+  <line x1="30" y1="148" x2="870" y2="148" stroke="#d1d5db"/>
+
+  <!-- row 1 -->
+  <rect x="30" y="156" width="840" height="56" rx="6" fill="#f0fdf4"/>
+  <text x="40" y="188" font-size="12" font-family="Menlo, Consolas, monospace" fill="#111827">where rider_id = ?</text>
+  <rect x="448" y="170" width="90" height="28" rx="14" fill="#16a34a"/>
+  <text x="493" y="189" text-anchor="middle" font-size="12" font-weight="bold" fill="#ffffff">&#10003; yes</text>
+  <text x="560" y="180" font-size="12" fill="#374151">Jump to that rider's section of the index.</text>
+
+  <!-- row 2 -->
+  <rect x="30" y="218" width="840" height="56" rx="6" fill="#f0fdf4"/>
+  <text x="40" y="244" font-size="12" font-family="Menlo, Consolas, monospace" fill="#111827">where rider_id = ?</text>
+  <text x="40" y="262" font-size="12" font-family="Menlo, Consolas, monospace" fill="#111827">order by requested_at desc, id desc</text>
+  <rect x="448" y="232" width="90" height="28" rx="14" fill="#16a34a"/>
+  <text x="493" y="251" text-anchor="middle" font-size="12" font-weight="bold" fill="#ffffff">&#10003; best</text>
+  <text x="560" y="243" font-size="12" fill="#374151">Jump, and the entries are already in the</text>
+  <text x="560" y="259" font-size="12" fill="#374151">requested order. No Sort step.</text>
+
+  <!-- row 3 -->
+  <rect x="30" y="280" width="840" height="56" rx="6" fill="#f0fdf4"/>
+  <text x="40" y="306" font-size="12" font-family="Menlo, Consolas, monospace" fill="#111827">where rider_id = ?</text>
+  <text x="40" y="324" font-size="12" font-family="Menlo, Consolas, monospace" fill="#111827">  and (requested_at, id) &lt; (?, ?)</text>
+  <rect x="448" y="294" width="90" height="28" rx="14" fill="#16a34a"/>
+  <text x="493" y="313" text-anchor="middle" font-size="12" font-weight="bold" fill="#ffffff">&#10003; yes</text>
+  <text x="560" y="305" font-size="12" fill="#374151">Jump to the rider, then to the cursor</text>
+  <text x="560" y="321" font-size="12" fill="#374151">position inside it. This is keyset paging.</text>
+
+  <!-- row 4 -->
+  <rect x="30" y="342" width="840" height="56" rx="6" fill="#fef2f2"/>
+  <text x="40" y="375" font-size="12" font-family="Menlo, Consolas, monospace" fill="#111827">where requested_at &lt; ?</text>
+  <rect x="448" y="356" width="90" height="28" rx="14" fill="#dc2626"/>
+  <text x="493" y="375" text-anchor="middle" font-size="12" font-weight="bold" fill="#ffffff">&#10007; no</text>
+  <text x="560" y="367" font-size="12" fill="#374151">No rider_id, so matching entries are spread</text>
+  <text x="560" y="383" font-size="12" fill="#374151">over every rider. The whole index would be read.</text>
+
+  <!-- row 5 -->
+  <rect x="30" y="404" width="840" height="56" rx="6" fill="#fffbeb"/>
+  <text x="40" y="430" font-size="12" font-family="Menlo, Consolas, monospace" fill="#111827">where rider_id = ?</text>
+  <text x="40" y="448" font-size="12" font-family="Menlo, Consolas, monospace" fill="#111827">order by requested_at desc, id asc</text>
+  <rect x="448" y="418" width="90" height="28" rx="14" fill="#d97706"/>
+  <text x="493" y="437" text-anchor="middle" font-size="12" font-weight="bold" fill="#ffffff">&#9888; partly</text>
+  <text x="560" y="429" font-size="12" fill="#374151">Jumps to the rider, but the mixed sort</text>
+  <text x="560" y="445" font-size="12" fill="#374151">directions need an extra Sort step.</text>
+
+  <text x="450" y="482" text-anchor="middle" font-size="12" fill="#6b7280">Rule of thumb: equality columns first, then the column you sort or range-filter on.</text>
+</svg>
