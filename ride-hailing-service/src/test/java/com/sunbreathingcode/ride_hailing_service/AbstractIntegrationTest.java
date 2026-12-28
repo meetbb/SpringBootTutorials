@@ -14,8 +14,6 @@ import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.testcontainers.containers.GenericContainer;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.utility.DockerImageName;
 
@@ -32,20 +30,25 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest
 @AutoConfigureMockMvc
 @TestPropertySource(properties = "app.location.min-interval-ms=0") // rate limit off by default; DriverRateLimitTest turns it on
-@Testcontainers
 public abstract class AbstractIntegrationTest {
 
     // The rider is always here. driver-1 is about 60 m away, driver-far about 2.5 km.
     protected static final double PICKUP_LAT = 12.9716;
     protected static final double PICKUP_LNG = 77.5946;
 
-    @Container
+    // No @Container / @Testcontainers on purpose. Those stop the containers after EACH test class,
+    // but Spring caches the application context between classes, so a later class would talk to a dead container.
+    // We start them once in the static block and let Testcontainers' Ryuk helper remove them when the JVM exits.
     @ServiceConnection // Spring Boot points the datasource (and Flyway) at this container
     static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:16");
 
-    @Container
     @ServiceConnection(name = "redis")
     static final GenericContainer<?> REDIS = new GenericContainer<>(DockerImageName.parse("redis:7")).withExposedPorts(6379);
+
+    static {
+        POSTGRES.start();
+        REDIS.start();
+    }
 
     @Autowired protected MockMvc mockMvc;
     @Autowired protected StringRedisTemplate redis;
